@@ -2,16 +2,29 @@
 
 @section('content')
 
-    {{-- Header --}}
+       {{-- Header --}}
     <div class="flex items-center justify-between mb-6">
         <h2 class="text-2xl font-bold text-slate-800">
             Data Dokter
         </h2>
 
-        <a href="{{ route('admin.dokters.create') }}" class="btn bg-[#2d4499] hover:bg-[#1e2d6b] text-white border-none rounded-lg px-5">
-            <i class="fas fa-plus mr-2"></i>
-            Tambah Dokter
-        </a>
+        <div class="flex items-center gap-2">
+            <a href="{{ route('admin.export.dokter.excel') }}"
+                class="btn btn-sm btn-success text-white rounded-lg">
+                <i class="fas fa-file-excel mr-1"></i>
+                Export Excel
+            </a>
+            <a href="{{ route('admin.export.dokter.pdf') }}"
+                class="btn btn-sm btn-error text-white rounded-lg">
+                <i class="fas fa-file-pdf mr-1"></i>
+                Export PDF
+            </a>
+            <a href="{{ route('admin.dokters.create') }}"
+                class="btn bg-[#2d4499] hover:bg-[#1e2d6b] text-white border-none rounded-lg px-5">
+                <i class="fas fa-plus mr-2"></i>
+                Tambah Dokter
+            </a>
+        </div>
     </div>
 
     {{-- Card Tabel --}}

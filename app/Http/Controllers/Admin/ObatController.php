@@ -4,13 +4,26 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Obat;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ObatController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $obats = Obat::all();
+        $query = Obat::query();
+
+        if ($request->filled('q')) {
+            $search = trim($request->q);
+            $query->where(function ($q) use ($search) {
+                $q->where('nama_obat', 'like', "%{$search}%")
+                    ->orWhere('kemasan', 'like', "%{$search}%");
+            });
+        }
+
+        $obats = $query->orderBy('nama_obat')->paginate(15)->withQueryString();
+
         return view('admin.obat.index', compact('obats'));
     }
 
@@ -21,60 +34,90 @@ class ObatController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'nama_obat' => 'required|string',
-            'kemasan' => 'required|string',
-            'harga' => 'required|integer',
+        $validated = $request->validate([
+            'nama_obat' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('obat', 'nama_obat')->where(
+                    fn ($q) => $q->where('kemasan', $request->kemasan)
+                ),
+            ],
+            'kemasan' => 'required|string|max:100',
+            'harga' => 'required|integer|min:0',
         ]);
 
         Obat::create([
-            'nama_obat' => $request->nama_obat,
-            'kemasan' => $request->kemasan,
-            'harga' => $request->harga
+            'nama_obat' => trim($validated['nama_obat']),
+            'kemasan' => trim($validated['kemasan']),
+            'harga' => (int) $validated['harga'],
         ]);
 
         return redirect()
             ->route('admin.obat.index')
-            ->with('message', 'Data Obat Berhasil dibuat')
+            ->with('message', 'Data Obat berhasil dibuat.')
             ->with('type', 'success');
     }
 
     public function edit(string $id)
     {
         $obat = Obat::findOrFail($id);
-        return view('admin.obat.edit')->with([
-            'obat' => $obat
-        ]);
+
+        return view('admin.obat.edit', compact('obat'));
     }
-public function update(Request $request, string $id)
+
+    public function update(Request $request, string $id)
     {
-        $request->validate([
-            'nama_obat' => 'required|string',
-            'kemasan' => 'nullable|string',
-            'harga' => 'required|integer',
+        $obat = Obat::findOrFail($id);
+
+        $validated = $request->validate([
+            'nama_obat' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('obat', 'nama_obat')
+                    ->ignore($obat->id)
+                    ->where(fn ($q) => $q->where('kemasan', $request->kemasan)),
+            ],
+            'kemasan' => 'required|string|max:100',
+            'harga' => 'required|integer|min:0',
         ]);
 
-        $obat = Obat::findOrFail($id);
         $obat->update([
-            'nama_obat' => $request->nama_obat,
-            'kemasan' => $request->kemasan,
-            'harga' => $request->harga
+            'nama_obat' => trim($validated['nama_obat']),
+            'kemasan' => trim($validated['kemasan']),
+            'harga' => (int) $validated['harga'],
         ]);
 
         return redirect()
             ->route('admin.obat.index')
-            ->with('message', 'Data Obat berhasil di edit')
+            ->with('message', 'Data Obat berhasil diperbarui.')
             ->with('type', 'success');
     }
 
     public function destroy(string $id)
     {
         $obat = Obat::findOrFail($id);
-        $obat->delete();
+
+        if (method_exists($obat, 'detailPeriksas') && $obat->detailPeriksas()->exists()) {
+            return redirect()
+                ->route('admin.obat.index')
+                ->with('message', 'Obat tidak bisa dihapus karena sudah dipakai pada riwayat pemeriksaan.')
+                ->with('type', 'error');
+        }
+
+        try {
+            $obat->delete();
+        } catch (QueryException) {
+            return redirect()
+                ->route('admin.obat.index')
+                ->with('message', 'Obat tidak bisa dihapus karena masih berelasi dengan data lain.')
+                ->with('type', 'error');
+        }
 
         return redirect()
             ->route('admin.obat.index')
-            ->with('message', 'Data Obat berhasil di Hapus')
+            ->with('message', 'Data Obat berhasil dihapus.')
             ->with('type', 'success');
     }
 }

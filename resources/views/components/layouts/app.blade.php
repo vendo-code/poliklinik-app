@@ -1,126 +1,122 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id" data-theme="light">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? 'Poliklinik' }}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+    <title>@yield('title', 'Poliklinik App')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    <!-- CSS Paksa (Memastikan Layout Berjajar Samping Tanpa Bergantung Vite) -->
-    <style>
-        * { box-sizing: border-box; }
-        html, body {
-            margin: 0;
-            padding: 0;
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            font-family: 'Plus Jakarta Sans', sans-serif;
-            background-color: #f1f5f9;
-        }
-        .forced-wrapper {
-            display: flex !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            overflow: hidden !important;
-        }
-        .forced-sidebar {
-            width: 260px !important;
-            height: 100vh !important;
-            flex-shrink: 0 !important;
-            background: linear-gradient(160deg, #1e2d6b 0%, #2d4499 60%, #1a2d7a 100%) !important;
-            color: white !important;
-            overflow-y: auto !important;
-            z-index: 50;
-        }
-        .forced-main {
-            flex: 1 !important;
-            display: flex !important;
-            flex-direction: column !important;
-            height: 100vh !important;
-            overflow: hidden !important;
-            min-width: 0;
-        }
-        .forced-scroll {
-            flex: 1 !important;
-            overflow-y: auto !important;
-            padding: 24px !important;
-        }
-    </style>
 </head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+    @php
+        $user = auth()->user();
+        $role = $user?->role ?? '';
+    @endphp
 
-<body>
+    <div class="min-h-screen flex">
+        @auth
+            <aside class="w-64 shrink-0 bg-slate-900 text-slate-100 flex flex-col justify-between p-4">
+                <div>
+                    <div class="px-3 py-2 mb-4 border-b border-slate-800">
+                        <div class="font-bold text-base tracking-wide">Poliklinik App</div>
+                        <div class="text-xs text-slate-400 capitalize">{{ $role ?: 'user' }}</div>
+                    </div>
 
-    <div class="forced-wrapper">
+                    <nav class="space-y-1 text-sm">
+                        @if($role === 'admin')
+                            @if(Route::has('admin.dashboard'))
+                                <a href="{{ route('admin.dashboard') }}"
+                                   class="block px-3 py-2 rounded-lg {{ request()->routeIs('admin.dashboard') ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                                    Dashboard
+                                </a>
+                            @endif
 
-        <!-- SIDEBAR -->
-        <div id="appSidebar" class="forced-sidebar">
-            @include('components.partials.sidebar')
-        </div>
+                            @foreach([
+                                ['routes' => ['admin.polis.index', 'admin.poli.index'], 'pattern' => 'admin.poli*', 'label' => 'Data Poli'],
+                                ['routes' => ['admin.dokters.index', 'admin.dokter.index'], 'pattern' => 'admin.dokter*', 'label' => 'Data Dokter'],
+                                ['routes' => ['admin.pasiens.index', 'admin.pasien.index'], 'pattern' => 'admin.pasien*', 'label' => 'Data Pasien'],
+                                ['routes' => ['admin.obats.index', 'admin.obat.index'], 'pattern' => 'admin.obat*', 'label' => 'Data Obat'],
+                            ] as $menu)
+                                @php
+                                    $routeName = collect($menu['routes'])->first(fn ($r) => Route::has($r));
+                                @endphp
+                                @if($routeName)
+                                    <a href="{{ route($routeName) }}"
+                                       class="block px-3 py-2 rounded-lg {{ request()->routeIs($menu['pattern']) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                                        {{ $menu['label'] }}
+                                    </a>
+                                @endif
+                            @endforeach
+                        @elseif($role === 'dokter')
+                            @if(Route::has('dokter.dashboard'))
+                                <a href="{{ route('dokter.dashboard') }}"
+                                   class="block px-3 py-2 rounded-lg {{ request()->routeIs('dokter.dashboard') ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                                    Dashboard
+                                </a>
+                            @endif
 
-        <!-- OVERLAY (Responsive Mobile) -->
-        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:40;"></div>
+                            @foreach([
+                                ['routes' => ['dokter.jadwal-periksa.index', 'dokter.jadwal.index'], 'pattern' => 'dokter.jadwal*', 'label' => 'Jadwal Periksa'],
+                                ['routes' => ['dokter.periksa-pasien.index', 'dokter.periksa.index', 'dokter.memeriksa.index'], 'pattern' => 'dokter.periksa*', 'label' => 'Memeriksa Pasien'],
+                                ['routes' => ['dokter.riwayat-pasien.index', 'dokter.riwayat.index'], 'pattern' => 'dokter.riwayat*', 'label' => 'Riwayat Pasien'],
+                            ] as $menu)
+                                @php
+                                    $routeName = collect($menu['routes'])->first(fn ($r) => Route::has($r));
+                                @endphp
+                                @if($routeName)
+                                    <a href="{{ route($routeName) }}"
+                                       class="block px-3 py-2 rounded-lg {{ request()->routeIs($menu['pattern']) ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                                        {{ $menu['label'] }}
+                                    </a>
+                                @endif
+                            @endforeach
+                        @elseif($role === 'pasien')
+                            @if(Route::has('pasien.dashboard'))
+                                <a href="{{ route('pasien.dashboard') }}"
+                                   class="block px-3 py-2 rounded-lg {{ request()->routeIs('pasien.dashboard') ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                                    Dashboard
+                                </a>
+                            @endif
 
-        <!-- MAIN CONTENT -->
-        <div class="forced-main">
+                            @if(Route::has('pasien.daftar-poli.index'))
+                                <a href="{{ route('pasien.daftar-poli.index') }}"
+                                   class="block px-3 py-2 rounded-lg {{ request()->routeIs('pasien.daftar-poli.*') ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                                    Pendaftaran Periksa
+                                </a>
+                            @endif
 
-            <!-- HEADER -->
-            @include('components.partials.header')
-
-            <!-- KONTEN UTAMA -->
-            <div class="forced-scroll">
-
-                @if(session('success'))
-                <div class="alert alert-success mb-4 rounded-xl shadow-sm p-4 bg-green-100 text-green-800 flex items-center gap-2">
-                    <i class="fas fa-check-circle"></i>
-                    <span>{{ session('success') }}</span>
+                            @if(Route::has('pasien.riwayat.index'))
+                                <a href="{{ route('pasien.riwayat.index') }}"
+                                   class="block px-3 py-2 rounded-lg {{ request()->routeIs('pasien.riwayat.*') ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                                    Riwayat Pasien
+                                </a>
+                            @endif
+                        @endif
+                    </nav>
                 </div>
-                @endif
 
-                @if(session('error'))
-                <div class="alert alert-error mb-4 rounded-xl shadow-sm p-4 bg-red-100 text-red-800 flex items-center gap-2">
-                    <i class="fas fa-circle-xmark"></i>
-                    <span>{{ session('error') }}</span>
+                <div class="pt-4 border-t border-slate-800 space-y-1 text-sm">
+                    @if(Route::has('profile.password.edit'))
+                        <a href="{{ route('profile.password.edit') }}"
+                           class="block px-3 py-2 rounded-lg {{ request()->routeIs('profile.password.*') || request()->routeIs('profile.*') ? 'bg-slate-800 text-white font-semibold' : 'text-slate-300 hover:bg-slate-800' }}">
+                            Profil &amp; Ganti Password
+                        </a>
+                    @endif
+
+                    @if(Route::has('logout'))
+                        <form action="{{ route('logout') }}" method="POST">
+                            @csrf
+                            <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-rose-300 hover:bg-slate-800">
+                                Logout
+                            </button>
+                        </form>
+                    @endif
                 </div>
-                @endif
+            </aside>
+        @endauth
 
-                @yield('content')
-
-            </div>
-
-            <!-- FOOTER -->
-            @include('components.partials.footer')
-
-        </div>
-
+        <main class="flex-1 min-w-0 px-6 py-6">
+            @yield('content')
+        </main>
     </div>
-
-    <script>
-        function toggleSidebar(){
-            const sidebar = document.getElementById('appSidebar')
-            const overlay = document.getElementById('sidebarOverlay')
-            sidebar.classList.toggle('open')
-            overlay.style.display = sidebar.classList.contains('open') ? 'block' : 'none'
-        }
-
-        function toggleFullscreen(){
-            const icon = document.getElementById('fsIcon')
-            if(!document.fullscreenElement){
-                document.documentElement.requestFullscreen()
-                icon.className = 'fas fa-compress'
-            } else {
-                document.exitFullscreen()
-                icon.className = 'fas fa-expand'
-            }
-        }
-    </script>
-
-    @stack('scripts')
-
 </body>
-
 </html>

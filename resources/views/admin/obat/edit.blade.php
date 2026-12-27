@@ -10,23 +10,58 @@
     </div>
 
     <div class="bg-white rounded-xl shadow-md p-6 max-w-xl">
+        @if($errors->any())
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4 text-sm">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <form action="{{ route('admin.obat.update', $obat->id) }}" method="POST">
             @csrf
             @method('PUT')
 
             <div class="mb-4">
                 <label class="block text-gray-700 font-semibold mb-2">Nama Obat</label>
-                <input type="text" name="nama_obat" value="{{ old('nama_obat', $obat->nama_obat) }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                <input type="text"
+                       name="nama_obat"
+                       value="{{ old('nama_obat', $obat->nama_obat) }}"
+                       maxlength="255"
+                       class="w-full border @error('nama_obat') border-red-400 @else border-gray-300 @enderror rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                       required>
+                @error('nama_obat')
+                    <p class="text-red-600 text-xs mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="mb-4">
                 <label class="block text-gray-700 font-semibold mb-2">Kemasan</label>
-                <input type="text" name="kemasan" value="{{ old('kemasan', $obat->kemasan) }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                <input type="text"
+                       name="kemasan"
+                       value="{{ old('kemasan', $obat->kemasan) }}"
+                       maxlength="100"
+                       class="w-full border @error('kemasan') border-red-400 @else border-gray-300 @enderror rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                       required>
+                @error('kemasan')
+                    <p class="text-red-600 text-xs mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="mb-6">
                 <label class="block text-gray-700 font-semibold mb-2">Harga</label>
-                <input type="number" name="harga" value="{{ old('harga', $obat->harga) }}" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                <input type="number"
+                       name="harga"
+                       value="{{ old('harga', $obat->harga) }}"
+                       min="0"
+                       step="1"
+                       class="w-full border @error('harga') border-red-400 @else border-gray-300 @enderror rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                       required>
+                @error('harga')
+                    <p class="text-red-600 text-xs mt-1">{{ $message }}</p>
+                @enderror
             </div>
 
             <div class="flex justify-end gap-2">

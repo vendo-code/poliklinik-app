@@ -22,7 +22,7 @@ class RiwayatPasienController extends Controller
         return view('dokter.riwayat-pasien.index', compact('riwayatPasien'));
     }
 
-    public function show($id)
+        public function show($id)
     {
         $periksa = Periksa::whereHas('daftarPoli.jadwalPeriksa', function($query) {
             $query->where('id_dokter', Auth::id());
@@ -32,6 +32,15 @@ class RiwayatPasienController extends Controller
             'detailPeriksas.obat'
         ])->findOrFail($id);
 
+        dd([
+            'daftar_poli_id' => $periksa->daftarPoli?->id,
+            'id_jadwal'      => $periksa->daftarPoli?->id_jadwal,
+            'jadwal'         => $periksa->daftarPoli?->jadwalPeriksa?->toArray(),
+            'dokter'         => $periksa->daftarPoli?->jadwalPeriksa?->dokter?->toArray(),
+            'poli'           => $periksa->daftarPoli?->jadwalPeriksa?->dokter?->poli?->toArray(),
+        ]);
+
         return view('dokter.riwayat-pasien.show', compact('periksa'));
     }
+
 }

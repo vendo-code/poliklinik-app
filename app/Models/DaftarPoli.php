@@ -15,14 +15,24 @@ class DaftarPoli extends Model
         'no_antrian',
     ];
 
-    // Tambahkan relasi ini untuk mengatasi error
     public function pasien()
     {
         return $this->belongsTo(User::class, 'id_pasien');
     }
 
-    public function jadwal()
+        public function jadwal()
     {
         return $this->belongsTo(JadwalPeriksa::class, 'id_jadwal');
+    }
+
+    public function jadwalPeriksa()
+    {
+        return $this->jadwal();
+    }
+
+
+    public function periksa()
+    {
+        return $this->hasOne(Periksa::class, 'id_daftar_poli');
     }
 }
